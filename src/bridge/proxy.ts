@@ -53,8 +53,7 @@ function waitingPage(target: ProxyTarget, proxyPort: number): string {
       display:flex;align-items:center;gap:8px;justify-content:center;
       font-size:13px;color:#666;margin-top:24px;
     }
-    .dot{width:8px;height:8px;border-radius:50%;background:#a78bfa;animation:pulse 2s ease-in-out infinite}
-    @keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+    .dot{width:8px;height:8px;border-radius:50%;background:#a78bfa}
     .route{color:#555;font-size:12px;font-family:'SF Mono',Consolas,monospace;margin-top:16px}
     .features{
       display:grid;grid-template-columns:1fr 1fr;gap:8px;
@@ -114,7 +113,18 @@ function waitingPage(target: ProxyTarget, proxyPort: number): string {
     </div>
     <div class="route">proxy :${proxyPort} &rarr; ${label}</div>
   </div>
-  <script>setTimeout(()=>location.reload(),3000)</script>
+  <script>
+    // Poll with fetch instead of reloading the page every 3s: an idle headless Chrome
+    // launched with SwiftShader repaints continuously for a running CSS animation and
+    // re-rasterizes on every reload, burning CPU while no dev server is up. fetch() does
+    // not paint; reload only once the dev server actually answers.
+    (function poll() {
+      fetch(location.href, { cache: 'no-store' }).then(
+        (r) => { if (r.ok) location.reload(); else setTimeout(poll, 3000); },
+        () => setTimeout(poll, 3000),
+      );
+    })();
+  </script>
 </body>
 </html>`;
 }
